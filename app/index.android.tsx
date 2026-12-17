@@ -16,16 +16,8 @@ import {
   paddingAll,
   padding,
 } from '@expo/ui/jetpack-compose/modifiers';
-import { CATEGORIES, getQuestionsForCategory, type CategoryId } from '@/constants/questions';
-
-const CATEGORY_ICONS: Record<CategoryId, string> = {
-  'git': '\u{1F33F}',
-  'http': '\u{1F310}',
-  'js-quirks': '\u2728',
-  'css': '\u{1F3A8}',
-  'typescript': '\u{1F537}',
-  'terminal': '\u{1F5A5}\uFE0F',
-};
+import { LEVELS, levelDetail } from '@/constants/levels';
+import { formatBest, useBestResults } from '@/lib/best-results';
 
 const version = Constants.expoConfig?.version ?? '-';
 const buildNumber =
@@ -33,6 +25,7 @@ const buildNumber =
 
 export default function HomeScreen() {
   const router = useRouter();
+  const best = useBestResults();
   const { markInteractive } = useObserve();
 
   useEffect(() => {
@@ -48,48 +41,39 @@ export default function HomeScreen() {
         <Text
           style={{ typography: 'headlineLarge', fontWeight: 'bold' }}
         >
-          Do You Remember?
+          {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
         </Text>
         <Text
           color="#78716C"
           style={{ typography: 'bodyLarge' }}
           modifiers={[padding(0, 0, 0, 20)]}
         >
-          Pick a category and test your memory.
+          Flip two tiles. Find every pair.
         </Text>
 
-        {CATEGORIES.map((category) => {
-          const count = getQuestionsForCategory(category.id).length;
-          return (
-            <OutlinedCard
-              key={category.id}
+        {LEVELS.map((level) => (
+          <OutlinedCard key={level.id} modifiers={[fillMaxWidth()]}>
+            <TextButton
+              onClick={() => router.push(`/play/${level.id}`)}
               modifiers={[fillMaxWidth()]}
             >
-              <TextButton
-                onClick={() => router.push(`/category/${category.id}`)}
-                modifiers={[fillMaxWidth()]}
+              <Row
+                horizontalArrangement="start"
+                verticalAlignment="center"
+                modifiers={[fillMaxWidth(), paddingAll(4)]}
               >
-                <Row
-                  horizontalArrangement="start"
-                  verticalAlignment="center"
-                  modifiers={[fillMaxWidth(), paddingAll(4)]}
-                >
-                  <Text style={{ fontSize: 28 }} modifiers={[padding(0, 0, 12, 0)]}>
-                    {CATEGORY_ICONS[category.id]}
+                <Column>
+                  <Text style={{ typography: 'bodyLarge', fontWeight: 'bold' }}>
+                    {level.label}
                   </Text>
-                  <Column>
-                    <Text style={{ typography: 'bodyLarge', fontWeight: 'bold' }}>
-                      {category.label}
-                    </Text>
-                    <Text color="#78716C" style={{ typography: 'bodySmall' }}>
-                      {count} questions
-                    </Text>
-                  </Column>
-                </Row>
-              </TextButton>
-            </OutlinedCard>
-          );
-        })}
+                  <Text color="#78716C" style={{ typography: 'bodySmall' }}>
+                    {[levelDetail(level), formatBest(best[level.id])].filter(Boolean).join(' · ')}
+                  </Text>
+                </Column>
+              </Row>
+            </TextButton>
+          </OutlinedCard>
+        ))}
 
         <TextButton
           onClick={() => router.push('/observe-lab')}

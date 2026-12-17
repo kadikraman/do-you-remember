@@ -1,4 +1,5 @@
-import { CATEGORIES, getQuestionsForCategory } from '@/constants/questions';
+import { LEVELS, levelDetail } from '@/constants/levels';
+import { formatBest, useBestResults } from '@/lib/best-results';
 import {
   Button,
   Form,
@@ -24,8 +25,12 @@ import { useRouter } from 'expo-router';
 const version = Constants.expoConfig?.version ?? '-';
 const buildNumber = Constants.expoConfig?.ios?.buildNumber ?? '-';
 
+const LEVEL_ICONS = { easy: 'square.grid.3x2.fill', medium: 'square.grid.2x2.fill', hard: 'square.grid.3x3.fill' } as const;
+const LEVEL_COLORS = { easy: '#059669', medium: '#2563EB', hard: '#DC2626' } as const;
+
 export default function HomeScreen() {
   const router = useRouter();
+  const best = useBestResults();
 
   return (
     <>
@@ -37,42 +42,39 @@ export default function HomeScreen() {
           header={
             <VStack alignment="leading" spacing={4} modifiers={[padding({ top: 24, bottom: 8 })]}>
               <Text modifiers={[font({ size: 32, weight: 'bold' })]}>
-              {process.env.EXPO_PUBLIC_HEADING}
+              {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
               </Text>
               <Text modifiers={[foregroundStyle('secondaryLabel')]}>
-                Pick a category and test your memory.
+                Flip two tiles. Find every pair.
               </Text>
             </VStack>
           }
           modifiers={[headerProminence('increased')]}
         >
-          {CATEGORIES.map((category) => {
-            const count = getQuestionsForCategory(category.id).length;
-            return (
-              <Button
-                key={category.id}
-                onPress={() => router.push(`/category/${category.id}`)}
-                modifiers={[buttonStyle('plain')]}
-              >
-                <HStack spacing={12}>
-                  <Image systemName={category.iconName as any} size={28} color={category.color} />
-                  <VStack alignment="leading" spacing={2}>
-                    <Text>{category.label}</Text>
-                    <Text
-                      modifiers={[
-                        foregroundStyle('secondaryLabel'),
-                        font({ size: 13 }),
-                      ]}
-                    >
-                      {count} questions
-                    </Text>
-                  </VStack>
-                  <Spacer />
-                  <Image systemName="chevron.right" size={14} color="secondary" />
-                </HStack>
-              </Button>
-            );
-          })}
+          {LEVELS.map((level) => (
+            <Button
+              key={level.id}
+              onPress={() => router.push(`/play/${level.id}`)}
+              modifiers={[buttonStyle('plain')]}
+            >
+              <HStack spacing={12}>
+                <Image systemName={LEVEL_ICONS[level.id]} size={28} color={LEVEL_COLORS[level.id]} />
+                <VStack alignment="leading" spacing={2}>
+                  <Text>{level.label}</Text>
+                  <Text
+                    modifiers={[
+                      foregroundStyle('secondaryLabel'),
+                      font({ size: 13 }),
+                    ]}
+                  >
+                    {[levelDetail(level), formatBest(best[level.id])].filter(Boolean).join(' · ')}
+                  </Text>
+                </VStack>
+                <Spacer />
+                <Image systemName="chevron.right" size={14} color="secondary" />
+              </HStack>
+            </Button>
+          ))}
         </Section>
 
         <Section>

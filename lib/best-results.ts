@@ -33,3 +33,7 @@ function subscribe(listener: () => void) {
 export function useBestResults() {
   return useSyncExternalStore(subscribe, () => snapshot);
 }
+
+export function formatBest(result: BestResult | undefined): string | null {
+  return result ? `Best: ${result.moves} moves` : null;
+}

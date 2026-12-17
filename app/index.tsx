@@ -2,16 +2,16 @@ import Constants from 'expo-constants';
 import { useObserve } from 'expo-observe';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CategoryCard } from '@/components/category-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebContainer } from '@/components/web-container';
-import { CATEGORIES, getQuestionsForCategory } from '@/constants/questions';
+import { LEVELS, levelDetail } from '@/constants/levels';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { formatBest, useBestResults } from '@/lib/best-results';
 
 const version = Constants.expoConfig?.version ?? '—';
 const buildNumber =
@@ -23,6 +23,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const scheme = useColorScheme() ?? 'light';
   const colors = Colors[scheme];
+  const best = useBestResults();
   const { markInteractive } = useObserve();
 
   useEffect(() => {
@@ -38,19 +39,25 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
         >
           <ThemedText type="title" style={styles.title}>
-            {process.env.EXPO_PUBLIC_HEADING}
+            {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
           </ThemedText>
           <ThemedText style={styles.subtitle}>
-            Totally differet subheading.
+            Flip two tiles. Find every pair.
           </ThemedText>
 
-          {CATEGORIES.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              questionCount={getQuestionsForCategory(category.id).length}
-              onPress={() => router.push(`/category/${category.id}`)}
-            />
+          {LEVELS.map((level) => (
+            <Pressable
+              key={level.id}
+              onPress={() => router.push(`/play/${level.id}`)}
+              style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+            >
+              <View style={styles.cardContent}>
+                <ThemedText type="defaultSemiBold">{level.label}</ThemedText>
+                <ThemedText style={[styles.detail, { color: colors.icon }]}>
+                  {[levelDetail(level), formatBest(best[level.id])].filter(Boolean).join(' · ')}
+                </ThemedText>
+              </View>
+            </Pressable>
           ))}
 
           <ThemedText
@@ -95,6 +102,18 @@ const styles = StyleSheet.create({
     opacity: 0.4,
     textAlign: 'center',
     marginTop: 16,
+  },
+  card: {
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  cardContent: {
+    padding: 16,
+  },
+  detail: {
+    fontSize: 13,
+    marginTop: 2,
   },
   labLink: {
     marginTop: 20,
