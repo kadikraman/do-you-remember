@@ -6,6 +6,7 @@ import {
   Host,
   HStack,
   Image,
+  RNHostView,
   Section,
   Spacer,
   Text,
@@ -13,8 +14,10 @@ import {
 } from '@expo/ui/swift-ui';
 import {
   buttonStyle,
+  background,
   contentShape,
   font,
+  frame,
   foregroundStyle,
   headerProminence,
   padding,
@@ -23,12 +26,14 @@ import {
 import Constants from 'expo-constants';
 import { ObserveInteractiveMarker } from 'expo-observe';
 import { useRouter } from 'expo-router';
+import { Image as RNImage } from 'react-native';
+
+import { DEVELOPER_COLOR, HOME_SUBTITLE, LEVEL_COLORS } from '@/constants/home';
 
 const version = Constants.expoConfig?.version ?? '-';
 const buildNumber = Constants.expoConfig?.ios?.buildNumber ?? '-';
 
 const LEVEL_ICONS = { easy: 'square.grid.3x2.fill', medium: 'square.grid.2x2.fill', hard: 'square.grid.3x3.fill' } as const;
-const LEVEL_COLORS = { easy: '#059669', medium: '#2563EB', hard: '#DC2626' } as const;
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -42,12 +47,19 @@ export default function HomeScreen() {
       <Form>
         <Section
           header={
-            <VStack alignment="leading" spacing={4} modifiers={[padding({ top: 24, bottom: 8 })]}>
-              <Text modifiers={[font({ size: 32, weight: 'bold' })]}>
-              {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
+            <VStack alignment="leading" spacing={6} modifiers={[padding({ top: 24, bottom: 8 })]}>
+              <RNHostView matchContents>
+                <RNImage
+                  source={require('@/assets/icon/mark-1024.png')}
+                  style={{ width: 60, height: 60 }}
+                  accessibilityLabel="Remember? app mark"
+                />
+              </RNHostView>
+              <Text modifiers={[font({ size: 40, weight: 'bold' })]}>
+                {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
               </Text>
-              <Text modifiers={[foregroundStyle('secondaryLabel')]}>
-                Flip two tiles. Find every pair.
+              <Text modifiers={[foregroundStyle('secondaryLabel'), font({ size: 20 })]}>
+                {HOME_SUBTITLE}
               </Text>
             </VStack>
           }
@@ -60,7 +72,15 @@ export default function HomeScreen() {
               modifiers={[buttonStyle('plain')]}
             >
               <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
-                <Image systemName={LEVEL_ICONS[level.id]} size={28} color={LEVEL_COLORS[level.id]} />
+                <Image
+                  systemName={LEVEL_ICONS[level.id]}
+                  size={17}
+                  color="white"
+                  modifiers={[
+                    frame({ width: 32, height: 32 }),
+                    background(LEVEL_COLORS[level.id], shapes.roundedRectangle({ cornerRadius: 8 })),
+                  ]}
+                />
                 <VStack alignment="leading" spacing={2}>
                   <Text>{level.label}</Text>
                   <Text
@@ -79,26 +99,35 @@ export default function HomeScreen() {
           ))}
         </Section>
 
-        <Section>
+        <Section
+          title="Developer"
+          footer={
+            <Text
+              modifiers={[
+                foregroundStyle('secondaryLabel'),
+                font({ size: 12, design: 'monospaced' }),
+              ]}
+            >
+              v{version} ({buildNumber})
+            </Text>
+          }
+        >
           <Button onPress={() => router.push('/observe-lab')} modifiers={[buttonStyle('plain')]}>
             <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
-              <Image systemName="waveform.path.ecg" size={22} color="#F59E0B" />
+              <Image
+                systemName="waveform.path.ecg"
+                size={17}
+                color="white"
+                modifiers={[
+                  frame({ width: 32, height: 32 }),
+                  background(DEVELOPER_COLOR, shapes.roundedRectangle({ cornerRadius: 8 })),
+                ]}
+              />
               <Text>Observe Lab</Text>
               <Spacer />
               <Image systemName="chevron.right" size={14} color="secondary" />
             </HStack>
           </Button>
-        </Section>
-
-        <Section>
-          <Text
-            modifiers={[
-              foregroundStyle('quaternaryLabel'),
-              font({ size: 11, design: 'monospaced' }),
-            ]}
-          >
-            v{version} ({buildNumber})
-          </Text>
         </Section>
       </Form>
       </Host>

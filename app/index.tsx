@@ -1,15 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useObserve } from 'expo-observe';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { WebContainer } from '@/components/web-container';
+import { DEVELOPER_COLOR, HOME_SUBTITLE, LEVEL_COLORS } from '@/constants/home';
 import { LEVELS, levelDetail } from '@/constants/levels';
-import { Colors } from '@/constants/theme';
+import { palette } from '@/constants/remember-theme';
+import { MonoFonts } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { formatBest, useBestResults } from '@/lib/best-results';
 
@@ -19,10 +20,41 @@ const buildNumber =
   Constants.expoConfig?.android?.versionCode?.toString() ??
   '—';
 
+function Row({
+  title,
+  detail,
+  color,
+  icon,
+  onPress,
+}: {
+  title: string;
+  detail?: string;
+  color: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+}) {
+  const colors = palette(useColorScheme());
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.row, { backgroundColor: colors.surface }]}
+    >
+      <View style={[styles.rowIcon, { backgroundColor: color }]}>
+        <Ionicons name={icon} size={18} color="#FFFFFF" />
+      </View>
+      <View style={styles.rowText}>
+        <Text style={[styles.rowTitle, { color: colors.label }]}>{title}</Text>
+        {detail ? <Text style={[styles.rowDetail, { color: colors.label2 }]}>{detail}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.slotEmpty} />
+    </Pressable>
+  );
+}
+
 export default function HomeScreen() {
   const router = useRouter();
-  const scheme = useColorScheme() ?? 'light';
-  const colors = Colors[scheme];
+  const colors = palette(useColorScheme());
   const best = useBestResults();
   const { markInteractive } = useObserve();
 
@@ -31,92 +63,66 @@ export default function HomeScreen() {
   }, [markInteractive]);
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <WebContainer>
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
-          <ThemedText type="title" style={styles.title}>
-            {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
-          </ThemedText>
-          <ThemedText style={styles.subtitle}>
-            Flip two tiles. Find every pair.
-          </ThemedText>
+        <SafeAreaView style={styles.safeArea}>
+          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <Image source={require('@/assets/icon/mark-1024.png')} style={styles.mark} />
+            <Text style={[styles.title, { color: colors.label }]}>
+              {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.label2 }]}>{HOME_SUBTITLE}</Text>
 
-          {LEVELS.map((level) => (
-            <Pressable
-              key={level.id}
-              onPress={() => router.push(`/play/${level.id}`)}
-              style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
-            >
-              <View style={styles.cardContent}>
-                <ThemedText type="defaultSemiBold">{level.label}</ThemedText>
-                <ThemedText style={[styles.detail, { color: colors.icon }]}>
-                  {[levelDetail(level), formatBest(best[level.id])].filter(Boolean).join(' · ')}
-                </ThemedText>
-              </View>
-            </Pressable>
-          ))}
+            <View style={styles.group}>
+              {LEVELS.map((level) => (
+                <Row
+                  key={level.id}
+                  title={level.label}
+                  detail={[levelDetail(level), formatBest(best[level.id])].filter(Boolean).join(' · ')}
+                  color={LEVEL_COLORS[level.id]}
+                  icon="apps"
+                  onPress={() => router.push(`/play/${level.id}`)}
+                />
+              ))}
+            </View>
 
-          <ThemedText
-            type="link"
-            style={styles.labLink}
-            onPress={() => router.push('/observe-lab')}
-          >
-            Observe Lab →
-          </ThemedText>
+            <Text style={[styles.sectionLabel, { color: colors.label2 }]}>DEVELOPER</Text>
+            <Row
+              title="Observe Lab"
+              color={DEVELOPER_COLOR}
+              icon="pulse"
+              onPress={() => router.push('/observe-lab')}
+            />
 
-          <ThemedText type="mono" style={[styles.versionInfo, { color: colors.icon }]}>
-            v{version} ({buildNumber})
-          </ThemedText>
-        </ScrollView>
-      </SafeAreaView>
+            <Text style={[styles.version, { color: colors.label2, fontFamily: MonoFonts.bold }]}>
+              v{version} ({buildNumber})
+            </Text>
+          </ScrollView>
+        </SafeAreaView>
       </WebContainer>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 40, paddingBottom: 40 },
+  mark: { width: 60, height: 60 },
+  title: { fontSize: 40, fontWeight: '700', marginTop: 16 },
+  subtitle: { fontSize: 17, marginTop: 4, marginBottom: 28 },
+  group: { gap: 8 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
   },
-  safeArea: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 48,
-    paddingBottom: 40,
-  },
-  title: {
-    marginBottom: 8,
-  },
-  subtitle: {
-    marginBottom: 32,
-    opacity: 0.6,
-  },
-  versionInfo: {
-    fontSize: 11,
-    opacity: 0.4,
-    textAlign: 'center',
-    marginTop: 16,
-  },
-  card: {
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 12,
-  },
-  cardContent: {
-    padding: 16,
-  },
-  detail: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  labLink: {
-    marginTop: 20,
-    textAlign: 'center',
-  },
+  rowIcon: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1 },
+  rowTitle: { fontSize: 17 },
+  rowDetail: { fontSize: 13, marginTop: 2 },
+  sectionLabel: { fontSize: 13, marginTop: 28, marginBottom: 8, marginLeft: 16 },
+  version: { fontSize: 12, marginTop: 12, marginLeft: 16 },
 });
