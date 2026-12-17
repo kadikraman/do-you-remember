@@ -78,7 +78,8 @@
       ],
       "expo-image",
       "expo-web-browser",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-observe"
     ],
     "experiments": {
       "typedRoutes": true,
