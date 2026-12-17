@@ -15,6 +15,7 @@ import {
 } from '@/lib/memory-game';
 
 const MISMATCH_DELAY_MS = 800;
+const RESULTS_DELAY_MS = 600;
 const TICK_MS = 250;
 
 export type GameStatus = 'idle' | 'playing' | 'complete';
@@ -91,9 +92,14 @@ export function useMemoryGame(level: Level) {
         const durationMs = Date.now() - (startedAtRef.current ?? Date.now());
         const isNewBest = recordResult(level.id, { moves: resolved.moves, durationMs });
         logGameCompleted(level.id, level.pairs, resolved.moves, durationMs);
+        startedAtRef.current = null;
         setElapsedMs(durationMs);
-        setResult({ moves: resolved.moves, durationMs, isNewBest });
-        setStatus('complete');
+        // Let the last pair finish flipping before the results replace the board.
+        mismatchTimerRef.current = setTimeout(() => {
+          mismatchTimerRef.current = null;
+          setResult({ moves: resolved.moves, durationMs, isNewBest });
+          setStatus('complete');
+        }, RESULTS_DELAY_MS);
       }
     },
     [level.id, level.pairs, update],

@@ -13,10 +13,12 @@ import {
 } from '@expo/ui/swift-ui';
 import {
   buttonStyle,
+  contentShape,
   font,
   foregroundStyle,
   headerProminence,
   padding,
+  shapes,
 } from '@expo/ui/swift-ui/modifiers';
 import Constants from 'expo-constants';
 import { ObserveInteractiveMarker } from 'expo-observe';
@@ -57,7 +59,7 @@ export default function HomeScreen() {
               onPress={() => router.push(`/play/${level.id}`)}
               modifiers={[buttonStyle('plain')]}
             >
-              <HStack spacing={12}>
+              <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
                 <Image systemName={LEVEL_ICONS[level.id]} size={28} color={LEVEL_COLORS[level.id]} />
                 <VStack alignment="leading" spacing={2}>
                   <Text>{level.label}</Text>
@@ -79,7 +81,7 @@ export default function HomeScreen() {
 
         <Section>
           <Button onPress={() => router.push('/observe-lab')} modifiers={[buttonStyle('plain')]}>
-            <HStack spacing={12}>
+            <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
               <Image systemName="waveform.path.ecg" size={22} color="#F59E0B" />
               <Text>Observe Lab</Text>
               <Spacer />

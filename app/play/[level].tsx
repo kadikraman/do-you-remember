@@ -1,7 +1,8 @@
 import { useRouter, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useObserve } from 'expo-observe';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -58,6 +59,8 @@ function Tile({ index, glyph, size, faceUp, matched, onPress }: TileProps) {
       style={{ width: size, height: size }}
     >
       <Animated.View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={[styles.face, { backgroundColor: colors.tint, borderColor: colors.tintDark }, backStyle]}
       >
         <ThemedText style={[styles.backMark, { fontFamily: Fonts.mono }]} lightColor="#FFFFFF" darkColor="#FFFFFF">
@@ -65,6 +68,8 @@ function Tile({ index, glyph, size, faceUp, matched, onPress }: TileProps) {
         </ThemedText>
       </Animated.View>
       <Animated.View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={[
           styles.face,
           {
@@ -142,6 +147,8 @@ function Game({ level }: { level: Level }) {
   const router = useRouter();
   const { state, status, elapsedMs, result, flip, restart } = useMemoryGame(level);
   const [area, setArea] = useState({ width: 0, height: 0 });
+  // The iOS header is translucent and the screen draws under it.
+  const headerHeight = useHeaderHeight();
 
   const tileSize = Math.max(
     0,
@@ -154,7 +161,10 @@ function Game({ level }: { level: Level }) {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.safeArea, Platform.OS === 'ios' && { paddingTop: headerHeight }]}
+      edges={['bottom', 'left', 'right']}
+    >
       <View style={styles.header}>
         <View>
           <ThemedText style={styles.statLabel}>Moves</ThemedText>
