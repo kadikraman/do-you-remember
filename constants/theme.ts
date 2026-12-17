@@ -1,32 +1,50 @@
 import { Platform } from 'react-native';
 
+import { brand, colors as remember } from '@/constants/remember-theme';
+
 export const Colors = {
   light: {
-    text: '#1C1917',
-    background: '#FAFAF9',
-    card: '#F5F5F4',
-    border: '#E7E5E4',
-    tint: '#F59E0B',
-    tintDark: '#D97706',
-    icon: '#78716C',
-    correct: '#22C55E',
-    incorrect: '#EF4444',
-    tabIconDefault: '#78716C',
-    tabIconSelected: '#F59E0B',
+    text: remember.light.label,
+    background: remember.light.bg,
+    card: remember.light.surface,
+    border: remember.light.separator,
+    tint: brand.navy,
+    tintDark: brand.navy,
+    icon: remember.light.label2,
+    correct: '#027830',
+    incorrect: remember.light.miss,
+    tabIconDefault: remember.light.label2,
+    tabIconSelected: brand.navy,
   },
   dark: {
-    text: '#F5F5F4',
-    background: '#1C1917',
-    card: '#292524',
-    border: '#44403C',
-    tint: '#F59E0B',
-    tintDark: '#D97706',
-    icon: '#A8A29E',
-    correct: '#22C55E',
-    incorrect: '#EF4444',
-    tabIconDefault: '#A8A29E',
-    tabIconSelected: '#F59E0B',
+    text: remember.dark.label,
+    background: remember.dark.bg,
+    card: remember.dark.surface,
+    border: remember.dark.separator,
+    tint: remember.dark.tileBack,
+    tintDark: remember.dark.tileBack,
+    icon: remember.dark.label2,
+    correct: '#8CE29B',
+    incorrect: remember.dark.miss,
+    tabIconDefault: remember.dark.label2,
+    tabIconSelected: brand.lime,
   },
+};
+
+const MONO_FAMILIES = {
+  extraBold: 'JetBrainsMonoNL-ExtraBold',
+  bold: 'JetBrainsMonoNL-Bold',
+} as const;
+
+// The bundled JetBrains Mono NL files. Web gets a monospace fallback until they load.
+export const MonoFonts = {
+  extraBold: Platform.OS === 'web' ? `${MONO_FAMILIES.extraBold}, monospace` : MONO_FAMILIES.extraBold,
+  bold: Platform.OS === 'web' ? `${MONO_FAMILIES.bold}, monospace` : MONO_FAMILIES.bold,
+};
+
+export const MONO_FONT_FILES = {
+  [MONO_FAMILIES.extraBold]: require('@/assets/fonts/JetBrainsMonoNL-ExtraBold.ttf'),
+  [MONO_FAMILIES.bold]: require('@/assets/fonts/JetBrainsMonoNL-Bold.ttf'),
 };
 
 export const Fonts = Platform.select({
