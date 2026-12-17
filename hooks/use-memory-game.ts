@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 
 import type { Level } from '@/constants/levels';
+import { motion } from '@/constants/remember-theme';
 import { recordResult } from '@/lib/best-results';
 import { logGameCompleted, logGameStarted, logPairAttempted } from '@/lib/game-events';
 import {
@@ -14,7 +15,8 @@ import {
   type GameState,
 } from '@/lib/memory-game';
 
-const MISMATCH_DELAY_MS = 800;
+// The flip-back starts 800 ms after the second flip ends.
+const MISMATCH_DELAY_MS = motion.flipMs + motion.mismatchHoldMs;
 const RESULTS_DELAY_MS = 600;
 const TICK_MS = 250;
 
@@ -68,8 +70,6 @@ export function useMemoryGame(level: Level) {
         startedAtRef.current = Date.now();
         setStatus('playing');
       }
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
       const flipped = applyFlip(current, index);
       update(flipped);
       if (flipped.flipped.length < 2) return;
@@ -85,7 +85,8 @@ export function useMemoryGame(level: Level) {
         return;
       }
 
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // The tiles settle when the second flip ends.
+      setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), motion.flipMs);
       const resolved = resolvePair(flipped);
       update(resolved);
       if (isComplete(resolved)) {
@@ -97,6 +98,7 @@ export function useMemoryGame(level: Level) {
         // Let the last pair finish flipping before the results replace the board.
         mismatchTimerRef.current = setTimeout(() => {
           mismatchTimerRef.current = null;
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           setResult({ moves: resolved.moves, durationMs, isNewBest });
           setStatus('complete');
         }, RESULTS_DELAY_MS);

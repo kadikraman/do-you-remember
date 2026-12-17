@@ -1,227 +1,152 @@
 import { useRouter, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useObserve } from 'expo-observe';
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { MemoryTile } from '@/components/memory-tile';
+import { PairsShelf } from '@/components/pairs-shelf';
+import { ResultView } from '@/components/result-view';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { WebContainer } from '@/components/web-container';
-import { Colors, Fonts } from '@/constants/theme';
-import { getLevel, type Level } from '@/constants/levels';
+import { getLevel, gridOf, type Level } from '@/constants/levels';
+import { layout, palette } from '@/constants/remember-theme';
+import { MonoFonts } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useMemoryGame } from '@/hooks/use-memory-game';
-import { formatTime, isFaceUp } from '@/lib/memory-game';
-import type { Glyph } from '@/constants/glyphs';
-
-const GAP = 10;
-const FLIP_MS = 250;
-
-type TileProps = {
-  index: number;
-  glyph: Glyph;
-  size: number;
-  faceUp: boolean;
-  matched: boolean;
-  onPress: (index: number) => void;
-};
-
-function Tile({ index, glyph, size, faceUp, matched, onPress }: TileProps) {
-  const scheme = useColorScheme() ?? 'light';
-  const colors = Colors[scheme];
-  const rotation = useSharedValue(faceUp ? 180 : 0);
-
-  useEffect(() => {
-    rotation.value = withTiming(faceUp ? 180 : 0, { duration: FLIP_MS });
-  }, [faceUp, rotation]);
-
-  const backStyle = useAnimatedStyle(() => ({
-    transform: [{ perspective: 800 }, { rotateY: `${rotation.value}deg` }],
-  }));
-  const faceStyle = useAnimatedStyle(() => ({
-    transform: [{ perspective: 800 }, { rotateY: `${rotation.value + 180}deg` }],
-  }));
-
-  const state = matched ? `${glyph.name}, matched` : faceUp ? glyph.name : 'hidden';
-
-  return (
-    <Pressable
-      testID={`tile-${index}`}
-      accessibilityRole="button"
-      accessibilityLabel={`Tile ${index + 1}, ${state}`}
-      onPress={() => onPress(index)}
-      style={{ width: size, height: size }}
-    >
-      <Animated.View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.face, { backgroundColor: colors.tint, borderColor: colors.tintDark }, backStyle]}
-      >
-        <ThemedText style={[styles.backMark, { fontFamily: Fonts.mono }]} lightColor="#FFFFFF" darkColor="#FFFFFF">
-          ?
-        </ThemedText>
-      </Animated.View>
-      <Animated.View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[
-          styles.face,
-          {
-            backgroundColor: matched ? colors.correct + '26' : colors.card,
-            borderColor: matched ? colors.correct : colors.border,
-          },
-          faceStyle,
-        ]}
-      >
-        <ThemedText
-          style={[
-            styles.glyph,
-            { fontFamily: Fonts.mono, fontSize: Math.max(18, size * 0.3) },
-          ]}
-          lightColor={glyph.color}
-          darkColor={glyph.darkColor}
-        >
-          {glyph.text}
-        </ThemedText>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
-function Results({
-  level,
-  moves,
-  durationMs,
-  isNewBest,
-  onPlayAgain,
-  onHome,
-}: {
-  level: Level;
-  moves: number;
-  durationMs: number;
-  isNewBest: boolean;
-  onPlayAgain: () => void;
-  onHome: () => void;
-}) {
-  const scheme = useColorScheme() ?? 'light';
-  const colors = Colors[scheme];
-
-  return (
-    <View style={styles.results}>
-      <ThemedText type="title">All pairs found</ThemedText>
-      <ThemedText style={styles.resultLine}>
-        {level.label}: {moves} moves in {formatTime(durationMs)}
-      </ThemedText>
-      {isNewBest && (
-        <ThemedText type="defaultSemiBold" style={{ color: colors.tintDark }}>
-          New best this session
-        </ThemedText>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPlayAgain}
-        style={[styles.button, { backgroundColor: colors.tint }]}
-      >
-        <ThemedText type="defaultSemiBold" lightColor="#FFFFFF" darkColor="#FFFFFF">
-          Play again
-        </ThemedText>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onHome}
-        style={[styles.button, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}
-      >
-        <ThemedText type="defaultSemiBold">Home</ThemedText>
-      </Pressable>
-    </View>
-  );
-}
+import { computeBoardLayout, SECTION_SPACING } from '@/lib/board-layout';
+import { formatTime, isFaceUp, isPairMatch } from '@/lib/memory-game';
 
 function Game({ level }: { level: Level }) {
   const router = useRouter();
+  const scheme = useColorScheme() ?? 'light';
+  const colors = palette(scheme);
+  const reduced = useReducedMotion();
   const { state, status, elapsedMs, result, flip, restart } = useMemoryGame(level);
   const [area, setArea] = useState({ width: 0, height: 0 });
   // The iOS header is translucent and the screen draws under it.
   const headerHeight = useHeaderHeight();
+  const window = useWindowDimensions();
+  const { columns, rows } = gridOf(level);
+  const margin = layout.margin(Platform.OS === 'web' ? Math.min(window.width, 520) : window.width);
 
-  const tileSize = Math.max(
-    0,
-    Math.floor(
-      Math.min(
-        (area.width - GAP * (level.columns - 1)) / level.columns,
-        (area.height - GAP * (level.rows - 1)) / level.rows,
+  const board = useMemo(
+    () =>
+      computeBoardLayout(
+        area.width,
+        area.height - 8,
+        columns,
+        rows,
+        level.pairs,
+        Platform.OS === 'web' ? Math.min(window.width, 520) : window.width,
       ),
-    ),
+    [area.width, area.height, columns, rows, level.pairs, window.width],
   );
+
+  const mismatchPair = state.flipped.length === 2 && !isPairMatch(state);
 
   return (
     <SafeAreaView
-      style={[styles.safeArea, Platform.OS === 'ios' && { paddingTop: headerHeight }]}
+      style={[
+        styles.safeArea,
+        { paddingHorizontal: margin, paddingBottom: layout.gridBottomInset },
+        Platform.OS === 'ios' && { paddingTop: headerHeight },
+      ]}
       edges={['bottom', 'left', 'right']}
     >
-      <View style={styles.header}>
-        <View>
-          <ThemedText style={styles.statLabel}>Moves</ThemedText>
-          <ThemedText type="title" style={styles.stat}>
-            {state.moves}
-          </ThemedText>
-        </View>
-        <View style={styles.timeStat}>
-          <ThemedText style={styles.statLabel}>Time</ThemedText>
-          <ThemedText type="title" style={[styles.stat, { fontFamily: Fonts.mono }]}>
-            {formatTime(elapsedMs)}
-          </ThemedText>
-        </View>
-      </View>
+      <View
+        style={styles.content}
+        onLayout={(event) => {
+          const { width, height } = event.nativeEvent.layout;
+          setArea({ width, height });
+        }}
+      >
+        {status === 'complete' && result ? (
+          <ResultView
+            level={level}
+            moves={result.moves}
+            durationMs={result.durationMs}
+            isNewBest={result.isNewBest}
+            found={state.found}
+            scheme={scheme}
+            onPlayAgain={restart}
+            onHome={() => router.dismissTo('/')}
+          />
+        ) : (
+          area.width > 0 && (
+            <>
+              <View
+                style={[
+                  styles.stats,
+                  { backgroundColor: colors.surface, height: board.statsHeight, marginTop: 8 },
+                ]}
+              >
+                <View>
+                  <Text style={[styles.statLabel, { color: colors.label2 }]} maxFontSizeMultiplier={1.3}>
+                    Moves
+                  </Text>
+                  <Text
+                    style={[styles.statValue, { color: colors.label, fontFamily: MonoFonts.bold }]}
+                    maxFontSizeMultiplier={1.5}
+                  >
+                    {state.moves}
+                  </Text>
+                </View>
+                <View style={styles.timeStat}>
+                  <Text style={[styles.statLabel, { color: colors.label2 }]} maxFontSizeMultiplier={1.3}>
+                    Time
+                  </Text>
+                  <Text
+                    style={[styles.statValue, { color: colors.label, fontFamily: MonoFonts.bold }]}
+                    maxFontSizeMultiplier={1.5}
+                  >
+                    {formatTime(elapsedMs)}
+                  </Text>
+                </View>
+              </View>
 
-      {status === 'complete' && result ? (
-        <Results
-          level={level}
-          moves={result.moves}
-          durationMs={result.durationMs}
-          isNewBest={result.isNewBest}
-          onPlayAgain={restart}
-          onHome={() => router.dismissTo('/')}
-        />
-      ) : (
-        <View
-          style={styles.gridArea}
-          onLayout={(event) => {
-            const { width, height } = event.nativeEvent.layout;
-            setArea({ width, height });
-          }}
-        >
-          {tileSize > 0 && (
-            <View
-              style={[
-                styles.grid,
-                {
-                  width: tileSize * level.columns + GAP * (level.columns - 1),
-                  gap: GAP,
-                },
-              ]}
-            >
-              {state.deck.map((card, index) => (
-                <Tile
-                  key={index}
-                  index={index}
-                  glyph={card.glyph}
-                  size={tileSize}
-                  faceUp={isFaceUp(state, index)}
-                  matched={state.matched[index]}
-                  onPress={flip}
+              <View style={{ marginTop: SECTION_SPACING }}>
+                <PairsShelf
+                  found={state.found}
+                  pairs={level.pairs}
+                  layout={board}
+                  scheme={scheme}
+                  reduced={reduced}
                 />
-              ))}
-            </View>
-          )}
-        </View>
-      )}
+              </View>
+
+              <View style={styles.gridArea}>
+                {board.tile > 0 && (
+                  <View
+                    style={{
+                      width: board.tile * columns + board.gap * (columns - 1),
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      gap: board.gap,
+                    }}
+                  >
+                    {state.deck.map((card, index) => (
+                      <MemoryTile
+                        key={index}
+                        index={index}
+                        glyph={card.glyph}
+                        size={board.tile}
+                        scheme={scheme}
+                        faceUp={isFaceUp(state, index)}
+                        matched={state.matched[index]}
+                        mismatch={mismatchPair && state.flipped.includes(index)}
+                        onPress={flip}
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
+            </>
+          )
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -230,6 +155,7 @@ export default function PlayScreen() {
   const { level: levelParam } = useLocalSearchParams<{ level: string }>();
   const navigation = useNavigation();
   const { markInteractive } = useObserve();
+  const scheme = useColorScheme() ?? 'light';
   const level = getLevel(levelParam);
 
   useEffect(() => {
@@ -241,48 +167,28 @@ export default function PlayScreen() {
   }, [markInteractive]);
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette(scheme).bg }]}>
       <WebContainer>
         {level ? <Game level={level} /> : <ThemedText style={styles.missing}>Level not found.</ThemedText>}
       </WebContainer>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  safeArea: { flex: 1, paddingHorizontal: 20 },
-  header: {
+  safeArea: { flex: 1 },
+  content: { flex: 1 },
+  stats: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 18,
+    paddingHorizontal: 16,
   },
   timeStat: { alignItems: 'flex-end' },
-  statLabel: { fontSize: 13, opacity: 0.6 },
-  stat: { fontSize: 28, lineHeight: 34 },
-  gridArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  face: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    borderWidth: 2,
-    backfaceVisibility: 'hidden',
-  },
-  backMark: { fontSize: 28, fontWeight: '700', opacity: 0.5 },
-  glyph: { fontWeight: '800' },
-  results: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  resultLine: { marginBottom: 12 },
-  button: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
+  statLabel: { fontSize: 13 },
+  statValue: { fontSize: 24, lineHeight: 30, fontVariant: ['tabular-nums'] },
+  gridArea: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   missing: { padding: 20 },
 });

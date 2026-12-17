@@ -1,10 +1,13 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
 import { Observe, ObserveRoot, useObserve } from 'expo-observe';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { MONO_FONT_FILES } from '@/constants/theme';
+import { palette } from '@/constants/remember-theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { setBaseGlobalAttributes } from '@/lib/observe';
 
@@ -24,6 +27,10 @@ setBaseGlobalAttributes();
 function RootLayout() {
   const colorScheme = useColorScheme();
   const { markInteractive } = useObserve();
+  // Native builds embed the fonts through the config plugin; web loads them here.
+  useFonts(MONO_FONT_FILES);
+  const colors = palette(colorScheme);
+  const base = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
 
   useEffect(() => {
     // Simulated startup work so TTI varies between launches.
@@ -34,8 +41,8 @@ function RootLayout() {
   }, [markInteractive]);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: colors.bg } }}>
+      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen
           name="play/[level]"

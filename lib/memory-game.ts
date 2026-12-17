@@ -10,6 +10,8 @@ export type GameState = {
   flipped: number[];
   matched: boolean[];
   moves: number;
+  // Glyphs of the matched pairs, in the order they were found.
+  found: Glyph[];
 };
 
 export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
@@ -31,7 +33,7 @@ export function buildDeck(level: Level, random: () => number = Math.random): Car
 
 export function createGame(level: Level, random: () => number = Math.random): GameState {
   const deck = buildDeck(level, random);
-  return { deck, flipped: [], matched: deck.map(() => false), moves: 0 };
+  return { deck, flipped: [], matched: deck.map(() => false), moves: 0, found: [] };
 }
 
 export function canFlip(state: GameState, index: number): boolean {
@@ -61,10 +63,12 @@ export function isPairMatch(state: GameState): boolean {
 export function resolvePair(state: GameState): GameState {
   if (state.flipped.length !== 2) return state;
   const matched = [...state.matched];
+  let found = state.found;
   if (isPairMatch(state)) {
     for (const index of state.flipped) matched[index] = true;
+    found = [...found, state.deck[state.flipped[0]].glyph];
   }
-  return { ...state, flipped: [], matched };
+  return { ...state, flipped: [], matched, found };
 }
 
 export function isComplete(state: GameState): boolean {
