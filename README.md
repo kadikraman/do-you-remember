@@ -1,20 +1,24 @@
-# Do You Remember?
+# Remember?
 
-A mobile quiz app for developers who want to check whether they still know the things they've looked up a hundred times.
+A memory game for developers. Flip two tiles and find every matching pair of code symbols.
 
-Three categories, five random questions each session, no cheating.
+## Levels
 
-## Categories
+- **Easy**: 4 x 3 tiles, 6 pairs
+- **Medium**: 4 x 4 tiles, 8 pairs
+- **Hard**: 4 x 5 tiles, 10 pairs
 
-- **Git Commands** — branches, rebase, stash, reset, cherry-pick
-- **HTTP Status Codes** — do you know your 301 from your 302, your 401 from your 403?
-- **JavaScript Quirks** — `typeof null`, `0.1 + 0.2`, `[] + {}`, and other classics
+Each game counts moves and time. The home screen shows your best result for the current app session.
+
+## Glyphs
+
+Tiles show code symbols such as `{}`, `</>`, `=>`, `&&`, `===`, `#!`, `[]`, `$_`, `//`, `??`, `++`, `**`, `!=` and `::`. Each game picks a random subset. They live in `constants/glyphs.ts`.
 
 ## Stack
 
-- Expo SDK 55 / expo-router
-- React Native 0.83, React 19, TypeScript
-- Reanimated 4 for press animations
+- Expo SDK 58 / expo-router
+- React Native 0.88, React 19, TypeScript
+- Reanimated 4 for the tile flip
 
 ## Running locally
 
