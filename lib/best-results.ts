@@ -31,7 +31,7 @@ function subscribe(listener: () => void) {
 }
 
 export function useBestResults() {
-  return useSyncExternalStore(subscribe, () => snapshot);
+  return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
 }
 
 export function formatBest(result: BestResult | undefined): string | null {

@@ -29,6 +29,8 @@ import { useRouter } from 'expo-router';
 import { Image as RNImage } from 'react-native';
 
 import { DEVELOPER_COLOR, HOME_SUBTITLE, LEVEL_COLORS } from '@/constants/home';
+import { palette } from '@/constants/remember-theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const version = Constants.expoConfig?.version ?? '-';
 const buildNumber = Constants.expoConfig?.ios?.buildNumber ?? '-';
@@ -37,6 +39,7 @@ const LEVEL_ICONS = { easy: 'square.grid.3x2.fill', medium: 'square.grid.2x2.fil
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { label2 } = palette(useColorScheme() === 'dark' ? 'dark' : 'light');
   const best = useBestResults();
 
   return (
@@ -58,7 +61,7 @@ export default function HomeScreen() {
               <Text modifiers={[font({ size: 40, weight: 'bold' })]}>
                 {process.env.EXPO_PUBLIC_HEADING || 'Remember?'}
               </Text>
-              <Text modifiers={[foregroundStyle('secondaryLabel'), font({ size: 20 })]}>
+              <Text modifiers={[foregroundStyle(label2), font({ size: 20 })]}>
                 {HOME_SUBTITLE}
               </Text>
             </VStack>
@@ -100,7 +103,9 @@ export default function HomeScreen() {
         </Section>
 
         <Section
-          title="Developer"
+          header={
+            <Text modifiers={[foregroundStyle(label2), font({ size: 13 })]}>DEVELOPER</Text>
+          }
           footer={
             <Text
               modifiers={[
