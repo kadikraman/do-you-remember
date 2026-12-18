@@ -88,7 +88,7 @@ export default function HomeScreen() {
                   <Text>{level.label}</Text>
                   <Text
                     modifiers={[
-                      foregroundStyle('secondaryLabel'),
+                      foregroundStyle(label2),
                       font({ size: 13 }),
                     ]}
                   >
@@ -109,7 +109,7 @@ export default function HomeScreen() {
           footer={
             <Text
               modifiers={[
-                foregroundStyle('secondaryLabel'),
+                foregroundStyle(label2),
                 font({ size: 12, design: 'monospaced' }),
               ]}
             >
