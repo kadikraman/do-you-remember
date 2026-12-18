@@ -146,54 +146,56 @@ function MemoryTileImpl({ index, glyph, size, scheme, faceUp, matched, mismatch,
             faceLipStyle,
           ]}
         />
-        <Animated.View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[styles.fill, rounded, styles.hidden, backStyle]}
-        >
-          <TileBack size={size} radius={radius} colors={colors} />
-        </Animated.View>
-        <Animated.View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[styles.fill, rounded, styles.hidden, { backgroundColor: colors.tileFace }, faceStyle]}
-        >
-          <Animated.View style={[styles.fill, rounded, { backgroundColor: ink.tint }, tintStyle]} />
+        <View collapsable={false} style={styles.fill}>
           <Animated.View
-            style={[styles.fill, rounded, { borderWidth: layout.ringWidth, borderColor: colors.tileRing }, ringStyle]}
-          />
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.fill, rounded, styles.hidden, backStyle]}
+          >
+            <TileBack size={size} radius={radius} colors={colors} />
+          </Animated.View>
           <Animated.View
-            style={[styles.fill, rounded, { borderWidth: layout.ringWidth, borderColor: colors.miss }, missStyle]}
-          />
-          <View style={{ position: 'absolute', left: markInset, top: markInset }}>
-            <MarkShape shape={glyph.mark.shape} fill={glyph.mark.fill} size={markSize} color={ink.ink} />
-          </View>
-          <GlyphText glyph={glyph} fontSize={size * glyph.scale} color={ink.ink} />
-          {(matched || mismatch) && (
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.fill, rounded, styles.hidden, { backgroundColor: colors.tileFace }, faceStyle]}
+          >
+            <Animated.View style={[styles.fill, rounded, { backgroundColor: ink.tint }, tintStyle]} />
             <Animated.View
-              style={[
-                {
-                  position: 'absolute',
-                  top: badgeInset,
-                  right: badgeInset,
-                  width: badgeSize,
-                  height: badgeSize,
-                  borderRadius: badgeSize / 2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: matched ? colors.badgeBg : colors.miss,
-                },
-                badgeStyle,
-              ]}
-            >
-              {matched ? (
-                <CheckIcon size={badgeSize * 0.7} color={colors.badgeFg} />
-              ) : (
-                <CrossIcon size={badgeSize * 0.7} color="#FFFFFF" />
-              )}
-            </Animated.View>
-          )}
-        </Animated.View>
+              style={[styles.fill, rounded, { borderWidth: layout.ringWidth, borderColor: colors.tileRing }, ringStyle]}
+            />
+            <Animated.View
+              style={[styles.fill, rounded, { borderWidth: layout.ringWidth, borderColor: colors.miss }, missStyle]}
+            />
+            <View style={{ position: 'absolute', left: markInset, top: markInset }}>
+              <MarkShape shape={glyph.mark.shape} fill={glyph.mark.fill} size={markSize} color={ink.ink} />
+            </View>
+            <GlyphText glyph={glyph} fontSize={size * glyph.scale} color={ink.ink} />
+            {(matched || mismatch) && (
+              <Animated.View
+                style={[
+                  {
+                    position: 'absolute',
+                    top: badgeInset,
+                    right: badgeInset,
+                    width: badgeSize,
+                    height: badgeSize,
+                    borderRadius: badgeSize / 2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: matched ? colors.badgeBg : colors.miss,
+                  },
+                  badgeStyle,
+                ]}
+              >
+                {matched ? (
+                  <CheckIcon size={badgeSize * 0.7} color={colors.badgeFg} />
+                ) : (
+                  <CrossIcon size={badgeSize * 0.7} color="#FFFFFF" />
+                )}
+              </Animated.View>
+            )}
+          </Animated.View>
+        </View>
       </Animated.View>
     </Pressable>
   );
